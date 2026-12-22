@@ -1,4 +1,4 @@
-"""Reproduce the eight main-text figures of the phononic memory manuscript."""
+"""Reproduce the main-text and appendix figures of the phononic memory manuscript."""
 
 import argparse
 import json
@@ -42,8 +42,8 @@ FIGURES = {
     4: ("capture_and_delay", (TRACE, DELAYS)),
     5: ("tomography", (TOMOGRAPHY, DEPHASING)),
     6: ("error_budget", (VALIDATION, FIT, SHORT_WAITS)),
-    7: ("joint_suppression", (GRID, SPECTATORS)),
-    8: ("delay_line", (SHORT_WAITS, LONG_WAITS)),
+    7: ("delay_line", (SHORT_WAITS, LONG_WAITS)),
+    8: ("joint_suppression", (GRID, SPECTATORS)),
 }
 
 

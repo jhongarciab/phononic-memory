@@ -1,8 +1,8 @@
-"""Generate Figure 7, the joint optical and acoustic suppression maps.
+"""Generate Figure 7, the fidelity comparison with a matched delay line.
 
 Required files in --data-dir:
-    mapa_conjunto.jsonl
-    banda_supresion.jsonl
+    tphi30.jsonl
+    tphi30_largo.jsonl
 
 Requires Python 3, NumPy, Matplotlib, and a TeX installation with pdflatex.
 Run this script with --help for output and input options.
@@ -15,16 +15,16 @@ import subprocess
 from tempfile import TemporaryDirectory
 
 import json
+import math
 
 import matplotlib
 
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
-from matplotlib.patches import Rectangle
 
 
-INPUT_FILES = ("mapa_conjunto.jsonl", "banda_supresion.jsonl")
+INPUT_FILES = ("tphi30.jsonl", "tphi30_largo.jsonl")
 
 TEX_PREAMBLE = r"""
 \documentclass[border=2pt]{standalone}
@@ -134,86 +134,72 @@ def read_jsonl(data_dir, filename):
         return [json.loads(line) for line in stream if line.strip()]
 
 
+def tag(ax, letter, x=-0.16, y=1.02):
+    panel(ax, letter, x=max(0, x), y=y, va="bottom")
+
+
 def draw(data_dir, output_dir):
-    configure()
-    matplotlib.rcParams["mathtext.fontset"] = "stix"
-    R = [
-        row
-        for row in read_jsonl(data_dir, "mapa_conjunto.jsonl")
-        if row["ok"] and not row.get("control")
+    """Ventaja de la memoria sobre una linea de retardo, Delta F = F_mem(d) - e^{-alpha v d}, en el plano (alpha, d).
+    F_mem propaga r y chi sobre las corridas (r=0, chi=1): F = s e^{-r Gamma_1 d} [1/2 + (F_h-1/2) c_chi].
+    """
+    from matplotlib.colors import TwoSlopeNorm
+
+    W2, v, G1, t0, T2s = 1.66, 5.11e-3, 1 / 0.67, 3.46, 9.1
+    mem = [
+        r
+        for r in read_jsonl(data_dir, "tphi30.jsonl") + read_jsonl(data_dir, "tphi30_largo.jsonl")
+        if r["ok"] and r["f"] == 100.0 and r["Tphi"] == 30.0
     ]
-    SE = [1.0, 3.0, 7.0, 15.0, 30.0, None]
-    CS = [1.0, 0.3, 0.1, 0.03, 0.01, 0.0]
-    OPERATING_POINTS = {1.0: (15.0, 0.03), 0.2: (1.0, 0.1)}
-    sel = lambda g, se, cs: next(r for r in R if r["gB"] == g and r["se"] == se and r["cs"] == cs)
-    fig, axs = plt.subplots(1, 2, figsize=(7.2, 3.1), sharey=True, gridspec_kw={"wspace": 0.08})
-    cmap = plt.get_cmap("RdYlBu_r")
-    norm = matplotlib.colors.Normalize(0.5, 0.82)
-    for ax, g, ttl, lab in (
-        (axs[0], 1.0, r"$\Gamma_B=3\Gamma_1$", "a"),
-        (axs[1], 0.2, r"modeled radiative rates divided by five", "b"),
-    ):
-        Z = np.array([[sel(g, se, cs)["F"] for cs in CS] for se in SE])
-        im = ax.imshow(Z, cmap=cmap, norm=norm, origin="lower", aspect="auto")
-        for i in range(len(SE)):
-            for j in range(len(CS)):
-                ok = Z[i, j] >= 0.75
-                value = norm(Z[i, j])
-                lightness = np.dot(cmap(value)[:3], [0.2126, 0.7152, 0.0722])
-                dark_text = lightness > 0.54
-                ax.text(
-                    j,
-                    i,
-                    f"{Z[i, j]:.3f}",
-                    ha="center",
-                    va="center",
-                    fontsize=7.5,
-                    fontweight="bold" if ok else "normal",
-                    color="k" if dark_text else "w",
-                )
-        op_se, op_cs = OPERATING_POINTS[g]
-        j, i = CS.index(op_cs), SE.index(op_se)
-        outline = (j - 0.455, i - 0.455)
-        for color, width in (("#262626", 1.6), ("white", 0.65)):
-            ax.add_patch(
-                Rectangle(
-                    outline, 0.91, 0.91, fill=False, edgecolor=color, linewidth=width, zorder=4
-                )
+
+    def model(gB):
+        R = sorted([r for r in mem if r["gB"] == gB], key=lambda r: r["T_ns"])
+        T = np.array([r["T_ns"] for r in R])
+        s = np.array([r["s"] for r in R])
+        Fh = np.array([r["Fh"] for r in R])
+
+        def F(Tq, r, chi):
+            c = np.exp(-(2 / 3) * (1 - chi) * ((Tq + t0) ** 2 - t0**2) / T2s**2)
+            return (
+                np.interp(Tq, T, s)
+                * np.exp(-r * G1 * (Tq + W2))
+                * (0.5 + (np.interp(Tq, T, Fh) - 0.5) * c)
             )
-        ax.set_xticks(range(len(CS)))
-        ax.set_xticklabels(["1", "0.3", "0.1", "0.03", "0.01", "0"])
-        ax.set_xlabel("off-mode acoustic DOS / bulk GaAs")
-        ax.set_title(ttl, fontsize=8.5)
-        panel(ax, lab, x=0, y=1.02, va="bottom")
-    r = [sel(1.0, se, 1.0)["r_D1"] for se in SE]
-    axs[0].set_yticks(range(len(SE)))
-    axs[0].set_yticklabels(
-        [
-            (r"$\infty$" if se is None else f"{se:g}") + f"\n$r_{{D_1}}$={x:.3f}"
-            for se, x in zip(SE, r)
-        ],
-        fontsize=6.6,
+
+        return F
+
+    al = np.logspace(0, np.log10(300), 300)
+    d = np.linspace(W2, 101.66, 300)
+    A, Dd = np.meshgrid(al, d)
+    cases = (
+        (1.0, 0.0, 1.0, r"$\Gamma_B=3\Gamma_1$, perfect darks"),
+        (0.2, 0.0, 1.0, r"$\Gamma_B/5$, perfect darks"),
+        (0.2, 0.01, 0.93, r"$\Gamma_B/5$, $r=0.01$, $\chi=0.93$"),
     )
-    axs[0].set_ylabel(r"suppression of finite-size emission of $D_1$")
-    cb = fig.colorbar(im, ax=axs, fraction=0.035, pad=0.02)
-    cb.set_label(r"$F$ after $3.18$ ns (bold: $F\geq3/4$)")
-    controls = read_jsonl(data_dir, "banda_supresion.jsonl")
-    carrier_only = {
-        (row["gB"], row["se"], row["cs"]): row["F"]
-        for row in controls
-        if row["ok"] and row["cspect"] == 1.0
-    }
-    left = carrier_only[(1.0, *OPERATING_POINTS[1.0])]
-    right = carrier_only[(0.2, *OPERATING_POINTS[0.2])]
-    fig.text(
-        0.48,
-        -0.059,
-        rf"Off-mode suppression at carrier only (bulk spectators):  (a) $F={left:.3f}$,   (b) $F={right:.3f}$",
-        ha="center",
-        va="bottom",
-        fontsize=7,
-    )
-    save_figure(fig, output_dir, "figP2_mapa_conjunto", (7.04, 2.99))
+    norm = TwoSlopeNorm(0, -0.5, 0.1)
+    fig, axs = plt.subplots(1, 3, figsize=(7.2, 2.75), sharey=True, gridspec_kw={"wspace": 0.08})
+    loss_label = r"waveguide loss $\alpha_{\rm dB}$ (dB/mm)"
+    for k, (ax, (gB, r, chi, ttl)) in enumerate(zip(axs, cases)):
+        fm = model(gB)(d - W2, r, chi)
+        FM = np.repeat(fm[:, None], len(al), 1)
+        dF = FM - np.maximum(np.exp(-A * v * Dd / (10 / math.log(10))), 0.75)
+        pc = ax.pcolormesh(al, d, dF, cmap="RdBu", norm=norm, shading="auto", rasterized=True)
+        ax.plot([5.2], [101.66], marker="v", ms=6, color="k", clip_on=False, zorder=6)
+        ax.set_xscale("log")
+        ax.set_xlim(1, 300)
+        ax.set_ylim(W2, 101.66)
+        ax.set_xticks([1, 10, 100])
+        ax.set_xticklabels(["" if k else "1", "10", "100"])
+        ax.xaxis.set_minor_formatter(plt.NullFormatter())
+        ax.set_xlabel(loss_label)
+        ax.set_title(ttl, fontsize=7.8, pad=9)
+        tag(ax, "abc"[k], x=-0.1 if k else -0.22)
+    axs[0].set_ylabel(r"delay $t_{\rm r}$ (ns)")
+
+    cax = fig.add_axes([0.915, 0.17, 0.012, 0.66])
+    cb = fig.colorbar(pc, cax=cax, ticks=[-0.5, -0.4, -0.3, -0.2, -0.1, 0, 0.05, 0.1])
+    cb.set_label(r"$F_{\rm memory}-\max(F_{\rm line},\,3/4)$", fontsize=7.5)
+    cb.ax.tick_params(labelsize=6.5)
+    save_figure(fig, output_dir, "figP2_memoria_vs_linea", (7.04, 2.58))
 
 
 def main():
@@ -235,6 +221,8 @@ def main():
     for filename in INPUT_FILES:
         if not (args.data_dir / filename).is_file():
             parser.error(f"missing input file: {args.data_dir / filename}")
+    configure()
+    matplotlib.rcParams["mathtext.fontset"] = "stix"
     draw(args.data_dir, args.output_dir)
 
 

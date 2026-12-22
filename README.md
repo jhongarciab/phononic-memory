@@ -1,6 +1,7 @@
 # Tunable delay of phononic time-bin qubits via Raman access to dark excitons
 
-This repository reproduces the eight main-text figures. The simulation scripts
+This repository reproduces all eight manuscript figures, including Figure 8
+in the appendix. The simulation scripts
 integrate the Lindblad dynamics with QuTiP or run the accompanying analytical
 and numerical calculations. The plotting scripts render their outputs.
 The `data/` directory contains the numerical inputs used in the manuscript
@@ -31,8 +32,8 @@ Recalculate the inputs and then render the figures:
 python reproduce.py --recompute --workers 4
 ```
 
-Use `--figures` to select panels by main-text figure number. For example,
-`python reproduce.py --recompute --figures 4 7` runs the captured-packet and
+Use `--figures` to select figures by manuscript number. For example,
+`python reproduce.py --recompute --figures 4 8` runs the captured-packet and
 joint-suppression calculations. The figures are written to `build/figures/`.
 Recalculated numerical outputs go to `build/data/`. Use `--output-dir` to
 run different selections in separate directories. The full recomputation
@@ -47,8 +48,8 @@ so its runtime depends strongly on the number of workers.
 | 4 | `traza_100GHz_tphi30.py` and `b3_F_tr.py` compute the pulse traces and end-to-end-delay curves. |
 | 5 | `tomografia_100GHz.py` and `barrido_tphi_100GHz.py` compute the recovered states and the dephasing dependence. The figure script evaluates the phase fringes from the recovered states. |
 | 6 | `coop_validacion.py` performs the error-budget sweep, `coop_analisis_fisico.py` fits the law, and `tphi30.py` supplies the 100-GHz reference points. |
-| 7 | `mapa_conjunto.py` computes the joint suppression maps, and `banda_supresion.py` varies the acoustic spectator channels at fixed carrier suppression. |
-| 8 | `tphi30.py` and `tphi30_largo.py` compute the storage sweeps. The figure script compares the interpolated channel to the analytical delay line. |
+| 7 | `tphi30.py` and `tphi30_largo.py` compute the storage sweeps. The figure script compares the interpolated channel to the analytical delay line. |
+| 8 (Appendix A) | `mapa_conjunto.py` computes the joint suppression maps, and `banda_supresion.py` varies the acoustic spectator channels at fixed carrier suppression. |
 
 The three `validar_*.py` modules contain the open-system integrators.
 `matched_channel.py` supplies the three-dot Hamiltonian geometry and
