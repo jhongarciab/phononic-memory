@@ -1,4 +1,4 @@
-# Tunable delay of phononic time-bin qubits via Raman access to dark excitons
+# Tunable delay of phononic time-bin qubits via Raman access to subradiant excitons
 
 This repository reproduces all eight manuscript figures, including Figure 8
 in the appendix. The simulation scripts
@@ -55,3 +55,21 @@ The three `validar_*.py` modules contain the open-system integrators.
 `matched_channel.py` supplies the three-dot Hamiltonian geometry and
 bulk acoustic transition rates. In Linux or macOS, the worker count can be
 changed without changing the model parameters or stored reference datasets.
+
+## Reproduce the radiative sideband estimates
+
+Run the continuum quadrature and reconstruct the combined-loss estimates in
+Appendix A from the archived protocol sweeps.
+
+```sh
+python simulation/banda_lateral_radiativa.py
+```
+
+The command writes `build/data/banda_lateral_radiativa.json`. The reference
+output is in `data/banda_lateral_radiativa.json`. It contains the continuum
+rates in units of the isolated-dot radiative rate, the projections for both
+receiver-selected delays, and the recovery probability, conditional fidelity,
+unconditional fidelity, and measure-and-prepare bound for each combined-loss
+scenario. Use `--data-dir` to use recalculated protocol sweeps and `--output`
+to save the result elsewhere. This command uses the quadrature and the stored
+sweeps without rerunning the Lindblad simulations.
