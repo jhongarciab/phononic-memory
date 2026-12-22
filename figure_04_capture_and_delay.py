@@ -135,7 +135,6 @@ C = {
     "b": "#a96f1c",
     "mode": "#555555",
     "g": "#267e4e",
-    "p": "#7b3f98",
     "k": "#262626",
     "grey": "#737373",
 }
@@ -171,16 +170,26 @@ def plot_programmable_delay(ax, access_time, data_dir):
         )
         bracket = slice(crossing_index, crossing_index + 2)
         crossing = np.interp(target, fidelities[bracket][::-1], delays[bracket][::-1])
-        ax.plot(delays, fidelities, color=color, marker=marker, ms=3.8, lw=0.85, label=label)
+        selected = (scenario == "celda") & np.isin(waits, (2.0, 3.18))
+        ax.plot(
+            delays,
+            fidelities,
+            color=color,
+            marker=marker,
+            ms=3.8,
+            lw=0.85,
+            markevery=np.flatnonzero(~selected).tolist(),
+            label=label,
+        )
         if scenario == "celda":
-            selected = np.isin(waits, (2.0, 3.18))
             ax.plot(
                 delays[selected],
                 fidelities[selected],
                 linestyle="none",
-                marker=marker,
-                ms=3.8,
-                color=C["p"],
+                marker="*",
+                ms=7,
+                mew=0.7,
+                color=color,
                 zorder=4,
             )
         ax.plot(crossing, target, marker="x", color=color, ms=5, mew=1.0, zorder=4)
@@ -238,7 +247,7 @@ def draw(data_dir, output_dir):
     for st in tr["series"]:
         x = xmap(st, st["t"])
         c.plot(x, st["d1"], color=C["d1"], lw=1.5)
-        c.plot(x, st["d2"], color=d2_color, lw=1.5)
+        c.plot(x, st["d2"], color=d2_color, lw=1.5, ls="--")
         c.plot(x, 5 * np.array(st["mode"]), color=C["mode"], lw=0.8, ls=":")
     c.set_ylim(-0.03, 1.25)
     c.set_yticks([0, 0.5, 1])
@@ -247,7 +256,7 @@ def draw(data_dir, output_dir):
     c.set_xlabel("time (ns)", fontsize=8)
     handles = [
         Line2D([], [], color=C["d1"], lw=1.5, label=r"$P(D_1|R{=}0)$"),
-        Line2D([], [], color=d2_color, lw=1.5, label=r"$P(D_2|R{=}1)$"),
+        Line2D([], [], color=d2_color, lw=1.5, ls="--", label=r"$P(D_2|R{=}1)$"),
         Line2D([], [], color=C["mode"], lw=0.8, ls=":", label=r"$5\,\langle b^\dagger b\rangle$"),
     ]
     c.legend(handles=handles, loc="lower center", bbox_to_anchor=(0.5, 0.23), handlelength=1.6)
