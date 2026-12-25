@@ -73,3 +73,24 @@ unconditional fidelity, and measure-and-prepare bound for each combined-loss
 scenario. Use `--data-dir` to use recalculated protocol sweeps and `--output`
 to save the result elsewhere. This command uses the quadrature and the stored
 sweeps without rerunning the Lindblad simulations.
+
+## Reproduce the sideband simulations
+
+Run the full channel with the radiative sideband acting during the whole
+protocol.
+
+```sh
+mkdir -p build/data
+cd build/data
+python ../../simulation/banda_lateral_simulada.py
+```
+
+The command writes `banda_lateral_simulada.jsonl` in the current directory.
+The reference output is in `data/banda_lateral_simulada.jsonl`. Its eight rows
+are two controls without the sideband, two with the sideband at the reference
+parameters, and four with larger dots, fivefold optical inhibition, and tenfold
+acoustic suppression at pure-dephasing times of 30 and 10 ns. Each group covers
+both receiver-selected delays. In the output, `s` is the recovery probability,
+`Fh` the conditional fidelity, and `F` the unconditional fidelity. The sideband
+rates are read from `data/banda_lateral_radiativa.json`. Set `MEMORY_WORKERS`
+to change the number of parallel workers.
