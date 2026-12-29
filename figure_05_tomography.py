@@ -225,14 +225,16 @@ def draw(data_dir, output_dir):
     ax.text(
         20,
         0.41,
-        "measured $T_\\varphi$\n(Zhai, $29\\pm21$ ns)",
+        # Reserve space on the right of the first line to preserve its
+        # original position. The reference stays centered on the band.
+        "trion $T_\\varphi$\\hspace{15.2657pt}\n(Zhai, $29\\pm21$ ns)",
         fontsize=6.3,
         ha="center",
         va="bottom",
         color="#666666",
     )
     ax.axhline(0.75, color=C["k"], lw=0.7, ls="--")
-    ax.text(310, 0.742, "cloning 3/4", fontsize=6.3, ha="right", va="top")
+    ax.text(310, 0.742, "target 3/4", fontsize=6.3, ha="right", va="top")
     for gb, col, name in ((1.0, C["d1"], r"$\Gamma_B=3\Gamma_1$"), (0.2, C["g"], r"$\Gamma_B/5$")):
         R = sorted(
             [r for r in bar if r["gB"] == gb and r["Tphi"] is not None], key=lambda r: r["Tphi"]
@@ -273,28 +275,23 @@ def draw(data_dir, output_dir):
     ax2 = fig.add_subplot(gsb[1])
     phi = np.linspace(0, 2 * np.pi, 300)
 
-    def P(M, ph):
-        return np.array(
-            [
-                np.real(v.conj() @ M @ v)
-                for v in (
-                    np.kron(
-                        np.array([1, 1]) / np.sqrt(2), np.array([1, np.exp(1j * p_)]) / np.sqrt(2)
-                    )
-                    for p_ in ph
-                )
-            ]
-        )
+    def fringe(M):
+        # Project the full retrieved state on +_R. Use the extrema of the
+        # same sinusoid we plot, including coherences in the crossed bins.
+        plus = np.kron(np.array([[1, 1]]) / np.sqrt(2), np.eye(2))
+        Q = plus @ M @ plus.T
+        mean = np.trace(Q).real / 2
+        signal = mean + np.real(Q[0, 1] * np.exp(1j * phi))
+        return signal, abs(Q[0, 1]) / mean
 
-    ax2.plot(phi / np.pi, P(ideal.astype(complex), phi), color="k", lw=0.9, ls=":", label="ideal")
+    ax2.plot(phi / np.pi, fringe(ideal)[0], color="k", lw=0.9, ls=":", label="ideal")
     for key, col, lab in (
         ((30.0, 0.2), C["g"], "c"),
         ((30.0, 1.0), C["d1"], "b"),
         ((1.3, 1.0), C["d2"], "a"),
     ):
-        M = rho_c(rows[key])
-        V = 2 * abs(M[0, 3]) / (M[0, 0] + M[3, 3]).real
-        ax2.plot(phi / np.pi, P(M, phi), color=col, lw=1.4, label=f"({lab}) $V={V:.2f}$")
+        signal, V = fringe(rho_c(rows[key]))
+        ax2.plot(phi / np.pi, signal, color=col, lw=1.4, label=f"({lab}) $V={V:.2f}$")
     ax2.set_xlim(0, 2)
     ax2.set_ylim(0, 0.55)
     ax2.set_xticks([0, 1, 2])

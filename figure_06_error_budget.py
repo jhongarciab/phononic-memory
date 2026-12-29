@@ -191,7 +191,7 @@ def draw(data_dir, output_dir):
         r = S[0]
         xs = np.array([xof(q) for q in S])
         es = np.array([1 - q["F"] for q in S])
-        xx = np.linspace(0.08, 0.5, 200)
+        xx = np.linspace(0.065, 0.5, 200)
         a.plot(xx, law(r["ls"], r["GB"], r["gphi"], r["kint"], xx), color=col, lw=1.3)
         a.plot(xs, es, "o", color=col, ms=4.2, mec="white", mew=0.5, label=lab, zorder=4)
         xst = math.sqrt((B * r["gphi"] / 2 + Cc * r["kint"]) / (A * r["GB"]))
@@ -206,9 +206,10 @@ def draw(data_dir, output_dir):
             )
     a.axvspan(0.44, 0.55, color="#eeeeee", lw=0, zorder=0)
     a.text(0.47, 0.57, "$x$\ncap", fontsize=6.5, ha="center", va="top", color="#666666")
-    a.set_xlim(0.08, 0.5)
+    # Include the four low-drive samples at x near 0.074.
+    a.set_xlim(0.06, 0.5)
     a.set_ylim(0.1, 0.6)
-    a.set_xlabel(r"$x=\Omega/\Delta_I$ (peak)")
+    a.set_xlabel(r"mean peak ratio $x$")
     a.set_ylabel(r"error $\varepsilon=1-F$")
     a.legend(fontsize=7, loc="upper left", handlelength=1.0, ncol=1, columnspacing=0.8)
     tag(a, "a", x=-0.18)
@@ -227,7 +228,7 @@ def draw(data_dir, output_dir):
     for tagset, mk, col, lab in (
         (None, "o", C["d1"], "fit"),
         ("holdout", "s", C["b"], "holdout"),
-        ("local_puro", "D", C["p"], "local noise"),
+        ("local_puro", "D", C["p"], "local dephasing"),
     ):
         R = [
             r
@@ -254,7 +255,7 @@ def draw(data_dir, output_dir):
         if r["ok"] and r["f"] == 100.0 and r["T_ns"] == 0.0:
             el = law(0.5, 3 * G1 * r["gB"] / w0, 2 / (r["Tphi"] * 1e-9) / w0, 1 / 5000, x100)
             b.plot(1 - r["F"], el, "*", ms=10, mfc=C["d2"], mec="k", mew=0.5, zorder=6)
-    b.plot([], [], "*", ms=9, mfc=C["d2"], mec="k", mew=0.5, label="100 GHz")
+    b.plot([], [], "*", ms=9, mfc=C["d2"], mec="k", mew=0.5, label="design")
     b.set_xlim(0, 1)
     b.set_ylim(0, 1)
     b.set_aspect("equal")

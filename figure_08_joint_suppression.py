@@ -150,7 +150,7 @@ def draw(data_dir, output_dir):
     cmap = plt.get_cmap("RdYlBu_r")
     norm = matplotlib.colors.Normalize(0.5, 0.82)
     for ax, g, ttl, lab in (
-        (axs[0], 1.0, r"$\Gamma_B=3\Gamma_1$", "a"),
+        (axs[0], 1.0, "nominal radiative rates", "a"),
         (axs[1], 0.2, r"modeled radiative rates divided by five", "b"),
     ):
         Z = np.array([[sel(g, se, cs)["F"] for cs in CS] for se in SE])
@@ -182,7 +182,7 @@ def draw(data_dir, output_dir):
             )
         ax.set_xticks(range(len(CS)))
         ax.set_xticklabels(["1", "0.3", "0.1", "0.03", "0.01", "0"])
-        ax.set_xlabel("off-mode acoustic DOS / bulk GaAs")
+        ax.set_xlabel(r"off-mode Raman rate factor $c$")
         ax.set_title(ttl, fontsize=8.5)
         panel(ax, lab, x=0, y=1.02, va="bottom")
     r = [sel(1.0, se, 1.0)["r_D1"] for se in SE]
@@ -205,14 +205,7 @@ def draw(data_dir, output_dir):
     }
     left = carrier_only[(1.0, *OPERATING_POINTS[1.0])]
     right = carrier_only[(0.2, *OPERATING_POINTS[0.2])]
-    fig.text(
-        0.48,
-        -0.059,
-        rf"Off-mode suppression at carrier only (bulk spectators):  (a) $F={left:.3f}$,   (b) $F={right:.3f}$",
-        ha="center",
-        va="bottom",
-        fontsize=7,
-    )
+    print(f"Carrier-only suppression with bulk spectators: (a) F={left:.3f}, (b) F={right:.3f}")
     save_figure(fig, output_dir, "figP2_mapa_conjunto", (7.04, 2.99))
 
 

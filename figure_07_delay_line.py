@@ -139,7 +139,7 @@ def tag(ax, letter, x=-0.16, y=1.02):
 
 
 def draw(data_dir, output_dir):
-    """Ventaja de la memoria sobre una linea de retardo, Delta F = F_mem(d) - e^{-alpha v d}, en el plano (alpha, d).
+    """Margin over both the matched line and the 3/4 target, F_mem - max(F_line, 3/4).
     F_mem propaga r y chi sobre las corridas (r=0, chi=1): F = s e^{-r Gamma_1 d} [1/2 + (F_h-1/2) c_chi].
     """
     from matplotlib.colors import TwoSlopeNorm
@@ -171,9 +171,9 @@ def draw(data_dir, output_dir):
     d = np.linspace(W2, 101.66, 300)
     A, Dd = np.meshgrid(al, d)
     cases = (
-        (1.0, 0.0, 1.0, r"$\Gamma_B=3\Gamma_1$, perfect darks"),
-        (0.2, 0.0, 1.0, r"$\Gamma_B/5$, perfect darks"),
-        (0.2, 0.01, 0.93, r"$\Gamma_B/5$, $r=0.01$, $\chi=0.93$"),
+        (1.0, 0.0, 1.0, r"$\Gamma_B=3\Gamma_1$, $r=0$"),
+        (0.2, 0.0, 1.0, r"$\Gamma_B=3\Gamma_1/5$, $r=0$"),
+        (0.2, 0.01, 0.93, r"$\Gamma_B=3\Gamma_1/5$, $r=0.01$"),
     )
     norm = TwoSlopeNorm(0, -0.5, 0.1)
     fig, axs = plt.subplots(1, 3, figsize=(7.2, 2.75), sharey=True, gridspec_kw={"wspace": 0.08})

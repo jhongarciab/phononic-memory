@@ -17,7 +17,6 @@ TEX_PREAMBLE = r"""
 \usepackage{lmodern}
 \usepackage{amsmath,amssymb,xcolor,tikz}
 \usetikzlibrary{arrows.meta,decorations.pathmorphing}
-\providecommand{\ket}[1]{\lvert #1\rangle}
 """
 
 
@@ -45,6 +44,7 @@ def compile_figure(body, output_dir, name):
 
 
 RAMAN_DIAGRAM = r"""
+\providecommand{\ket}[1]{\lvert #1\rangle}
 \definecolor{schemegold}{RGB}{169,111,28}
 \definecolor{schemered}{RGB}{186,42,38}
 \definecolor{schemeblue}{RGB}{35,96,170}
@@ -78,6 +78,9 @@ RAMAN_DIAGRAM = r"""
 def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument(
+        "--tex-input", action="store_true", help="Write the manuscript TikZ source instead of a PDF."
+    )
+    parser.add_argument(
         "--output-dir",
         type=Path,
         default=Path("figures"),
@@ -85,7 +88,10 @@ def main():
     )
     args = parser.parse_args()
     args.output_dir.mkdir(parents=True, exist_ok=True)
-    compile_figure(RAMAN_DIAGRAM, args.output_dir, "figure_02_raman_levels")
+    if args.tex_input:
+        (args.output_dir / "fig2_raman.tex").write_text(RAMAN_DIAGRAM.lstrip(), encoding="utf-8")
+    else:
+        compile_figure(RAMAN_DIAGRAM, args.output_dir, "figure_02_raman_levels")
 
 
 if __name__ == "__main__":

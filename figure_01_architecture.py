@@ -408,18 +408,22 @@ def draw_panels(data_dir, output_dir):
                 ha="left",
                 va="bottom",
             )
-        # flechas de las brechas entre las curvas reales en la abscisa xa
-        for xf, k, lab in ((0.55, 1, r"$G_1$"), (0.85, 0, r"$G_2$")):
-            xa = xf * xd[0]
-            yB = np.interp(xa, xd, Es[:, 2])
-            yk = np.interp(xa, xd, Es[:, k])
+        # Both gaps refer to zero Stark shift. Offset only the annotations
+        # horizontally so that the arrows straddle the dashed guide.
+        energies = Es[np.argmin(abs(xd))]
+        for side, k, lab in ((1, 1, r"$G_1$"), (-1, 0, r"$G_2$")):
+            xa = side * 1.3  # microelectronvolts
+            yB, yk = energies[2], energies[k]
             ax.annotate(
                 "",
                 xy=(xa, yB),
                 xytext=(xa, yk),
                 arrowprops=dict(arrowstyle="<->", lw=0.5, color="0.3", shrinkA=0, shrinkB=0),
             )
-            ax.text(xa + 0.6, 0.5 * (yB + yk), lab, fontsize=7, va="center")
+            ax.text(
+                xa + side * 0.8, 0.5 * (yB + yk) - (0.012 if k == 0 else 0),
+                lab, fontsize=7, va="center", ha="left" if side > 0 else "right",
+            )
         cax = ax.inset_axes(
             [1.04, 0.09, 0.045, 0.82]
         )  # barra mas corta: su titulo cabe dentro de la altura del panel
@@ -436,18 +440,19 @@ def draw_panels(data_dir, output_dir):
 
 
 LAYOUT = r"""
-\begin{minipage}{510pt}
-\begin{minipage}[c]{0.26\linewidth}\centering\resizebox{\linewidth}{!}{\input{figM0_panel_a.pgf}}\end{minipage}\hfill
+\begin{minipage}[c]{0.26\linewidth}\centering\resizebox{\linewidth}{!}{\input{figs/pgf/figM0_panel_a.pgf}}\end{minipage}\hfill
 \begin{minipage}[c]{0.355\linewidth}\centering
-\makebox[\linewidth][c]{\kern18pt\input{figM0_panel_b.pgf}\kern-18pt}
+\makebox[\linewidth][c]{\kern18pt\input{figs/pgf/figM0_panel_b.pgf}\kern-18pt}
 \end{minipage}\hfill
-\begin{minipage}[c]{0.355\linewidth}\centering\input{figM0_panel_c.pgf}\end{minipage}
-\end{minipage}
+\begin{minipage}[c]{0.355\linewidth}\centering\input{figs/pgf/figM0_panel_c.pgf}\end{minipage}
 """
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument(
+        "--tex-input", action="store_true", help="Write the manuscript TeX layout instead of a PDF."
+    )
     parser.add_argument(
         "--output-dir",
         type=Path,
@@ -469,7 +474,11 @@ def main():
         draw_pillar(args.output_dir)
     with matplotlib.rc_context():
         draw_panels(args.data_dir, args.output_dir)
-    compile_figure(LAYOUT, args.output_dir, "figure_01_architecture")
+    if args.tex_input:
+        (args.output_dir / "fig1_arquitectura.tex").write_text(LAYOUT.lstrip(), encoding="utf-8")
+    else:
+        body = r"\begin{minipage}{510pt}" + LAYOUT.replace("figs/pgf/", "") + r"\end{minipage}"
+        compile_figure(body, args.output_dir, "figure_01_architecture")
 
 
 if __name__ == "__main__":

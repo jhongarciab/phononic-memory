@@ -40,6 +40,23 @@ run different selections in separate directories. The full recomputation
 includes 205 error-budget simulations and 73 optical/acoustic grid entries,
 so its runtime depends strongly on the number of workers.
 
+### Use the figures in another LaTeX manuscript
+
+To export the eight figures to the directory containing another `.tex` file:
+
+```sh
+python reproduce.py --tex-dir "/path/to/manuscript"
+```
+
+The command writes the Figure 1 layout and Figure 2 TikZ source in `figs/`
+and the PGF inputs and associated PNG files in `figs/pgf/`. The filenames
+match the manuscript's `\input` commands. A LaTeX project based on another
+template needs TikZ with `arrows.meta` and `decorations.pathmorphing`,
+`graphicx`, and `\graphicspath{{figs/pgf/}}`. For an independent set of
+figure sources, use a destination with its own `figs/` directory instead
+of a symbolic link to another manuscript's figures. Use `--pgf-dir` when
+only the PGF and PNG assets are needed.
+
 | Figure | Calculation |
 | --- | --- |
 | 1 | `cavidad_tmm.py` computes the acoustic mode with a transfer matrix. The figure script diagonalizes the one-exciton Hamiltonian for the Stark spectrum and draws the pillar schematic. |
